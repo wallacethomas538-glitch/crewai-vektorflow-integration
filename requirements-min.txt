@@ -12,9 +12,6 @@ certifi==2026.11.20
 cffi==2.1.1
 charset-normalizer==3.5.3
 click==8.5.1
--e git+https://github.com/crewAIInc/crewAI.git@bb07bbc1418718aea632550b16b7ec3194f1f46e#egg=crewai&subdirectory=lib/crewai
--e git+https://github.com/crewAIInc/crewAI.git@bb07bbc1418718aea632550b16b7ec3194f1f46e#egg=crewai_cli&subdirectory=lib/cli
--e git+https://github.com/crewAIInc/crewAI.git@bb07bbc1418718aea632550b16b7ec3194f1f46e#egg=crewai_core&subdirectory=lib/crewai-core
 cryptography==51.0.1
 distro==1.9.0
 docstring_parser==0.18.0

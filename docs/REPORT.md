@@ -34,7 +34,7 @@ harness/
   conftest.py        fixtures (opencode_llm / muse_llm / gemini_llm), telemetry off
   test_workflows.py  the 40 tests
   run_tests.sh       runs pytest against the current venv
-requirements-min.txt 77 pinned third-party packages (crewai itself not listed;
+requirements-min.txt 74 pinned third-party packages (crewai itself not listed;
                      installed editable from the upstream clone)
 scripts/bootstrap.sh fetch upstream at pinned commit + build venv + run tests
 ```
@@ -90,7 +90,7 @@ audit method: fresh venv containing only the packages the harness and core
 workflow paths need; installed crewai packages editable with `--no-deps`;
 then ran the full 40-test suite.
 
-Result: `requirements-min.txt` (77 pinned packages) + 3 editable crewai
+Result: `requirements-min.txt` (74 pinned packages) + 3 editable crewai
 packages = 80 packages, **205.8 MB**. 40/40 tests pass. (The "full" install
 attempted first is 306.8 MB and still cannot install the heavy extras below.)
 

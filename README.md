@@ -27,7 +27,7 @@ installs only what is needed.
 What it does:
 1. sparse/filtered shallow clone of `crewAIInc/crewAI` at the pinned commit
    (skips the ~680 MB docs tree);
-2. creates `.venv` and installs `requirements-min.txt` (77 pinned packages);
+2. creates `.venv` and installs `requirements-min.txt` (74 pinned packages);
 3. installs `lib/crewai-core`, `lib/cli`, `lib/crewai` editable with
    `--no-deps` (80 packages total, ~206 MB);
 4. runs the 40 tests.
@@ -43,7 +43,7 @@ harness/conftest.py        pytest fixtures + telemetry opt-out
 harness/test_workflows.py  40 tests (crews, tools, hierarchical, structured
                            output, guardrails, flows, routing, robustness)
 harness/run_tests.sh       run the suite from the repo root
-requirements-min.txt       77 pinned third-party packages
+requirements-min.txt       74 pinned third-party packages
 scripts/bootstrap.sh       fetch upstream + venv + run tests
 docs/REPORT.md             full report: results, findings, caveats
 ```
