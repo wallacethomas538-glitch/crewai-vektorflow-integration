@@ -189,6 +189,7 @@ pyproject.toml                 vektorflow-crewai package metadata + optional ext
 docs/REPORT.md                 this report (source)
 docs/index.html                generated GitHub Pages version
 docs/UPSTREAM_FINDINGS.md      upstream findings ready for upstream discussion
+docs/META_MODEL_API.md         verified Meta Model API docs + paid/free-only status
 SECURITY.md · CONTRIBUTING.md · CHANGELOG.md · LICENSE
 </code></pre>
 <p>Run the 40-test offline suite:</p>
@@ -249,10 +250,16 @@ and HTTP 429 rate limits with optional <code>Retry-After</code> header (<code>ra
 is emitted when the request sets <code>stream: true</code>.</p>
 <p>Caveats:</p>
 <ul>
-<li><strong>&quot;Meta Muse&quot;</strong> could not be verified as a public model/API (web search was
-unavailable during the earlier run, HTTP 402). <code>muse-clone</code> is implemented as
-an OpenAI-compatible clone only. If Muse has a distinct API shape, that part
-must be redone against its real docs/endpoint.</li>
+<li><strong>Meta Model API / Muse (real provider):</strong> public docs were verified on
+2026-12-20 (base URL <code>https://api.meta.ai/v1</code>, model <code>muse-spark-1.3</code>,
+1,048,576-token context, Responses / OpenAI-compatible Chat Completions /
+Anthropic Messages endpoints, Bearer <code>MODEL_API_KEY</code>). The provider is
+<strong>pay-as-you-go</strong> with no stated free tier (Standard Muse Spark 1.3:
+$1.25/1M input, $4.25/1M output, $0.15/1M cached input). Under the locked
+free-only rule <strong>no live call, paid path, or key was used</strong>; see
+<code>docs/META_MODEL_API.md</code>. <code>muse-clone</code> remains a deterministic
+OpenAI-compatible loopback wire-format clone and is <strong>not</strong> evidence of
+live Meta Model API compatibility.</li>
 <li>Responses are deterministic (schema-generated JSON for structured-output
 tests, ReAct lines for Gemini prompt tools, tool calls for native paths).
 This exercises crewAI's real routing, parsing, retries, flows and agent
@@ -741,9 +748,13 @@ when the free <code>lancedb</code> wheel is installable.</li>
 </ul>
 <p>Not yet proven / follow-up:</p>
 <ul>
-<li>Real Meta Muse (Mewsa) API shape and endpoint — current <code>muse-clone</code> is an
-OpenAI-compatible assumption; real API docs are needed from Wallace before
-claiming compatibility.</li>
+<li>Real Meta Model API (Muse <code>muse-spark-1.3</code>): official docs verified
+2026-12-20 (<code>https://api.meta.ai/v1</code>, Responses / Chat Completions /
+Messages endpoints). It is pay-as-you-go with no stated free tier
+($1.25/1M input, $4.25/1M output for Muse Spark 1.3 Standard), so under the
+locked free-only rule no live call or paid path was added; <code>muse-clone</code> is
+an OpenAI-compatible loopback mock, not proof of live compatibility. See
+<code>docs/META_MODEL_API.md</code>.</li>
 <li>Live Supabase project against <code>SupabaseRunStore</code> (only mocked HTTP contract
 tested so far).</li>
 <li>Broader live-provider quality/cost matrix: free-tier smoke covers two free

@@ -2,6 +2,17 @@
 
 All notable changes to this repository are documented here.
 
+## [Unreleased]
+
+### Documentation
+
+- Added `docs/META_MODEL_API.md` with verified public provider facts for Meta
+  Model API (`https://api.meta.ai/v1`, `muse-spark-1.3`, 1,048,576-token
+  context, Responses / OpenAI-compatible Chat Completions / Anthropic Messages
+  endpoints, Bearer `MODEL_API_KEY`) and recorded that it is pay-as-you-go with
+  no stated free tier. No live call or paid path was added under the locked
+  free-only rule; `muse-clone` remains an OpenAI-compatible loopback mock.
+
 ## [1.0.0] — 2026-12-20
 
 ### Added

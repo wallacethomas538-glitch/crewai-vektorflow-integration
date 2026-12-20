@@ -146,6 +146,7 @@ examples/                      e-commerce spec, demo runner, recorded output
 .github/workflows/ci.yml       CI: offline matrix, adapter+extras, pip-audit
 docs/REPORT.md                 full report: results, findings, caveats
 docs/UPSTREAM_FINDINGS.md      upstream findings and suggested directions
+docs/META_MODEL_API.md         verified Meta Model API/provider facts; paid pay-as-you-go, not used
 docs/index.html                generated GitHub Pages report
 SECURITY.md · CONTRIBUTING.md · CHANGELOG.md · LICENSE
 ```
@@ -229,8 +230,13 @@ Workaround used in tests and adapter: Flows set the private class flag
 - The three provider clones are **deterministic API-shape mocks**, not live
   providers. They prove crewAI routing, parsing, tool loops, flows, retries,
   and structured-output handling — not model quality.
-- **Meta Muse / Mewsa** could not be verified as a public API; `muse-clone` is
-  an OpenAI-compatible assumption. Real endpoint/docs are needed to confirm.
+- **Meta Model API / Muse** (`muse-spark-1.3`) official docs were checked on
+  2026-12-20: base URL `https://api.meta.ai/v1` with Responses, OpenAI-compatible
+  Chat Completions, and Anthropic Messages endpoints. It is **pay-as-you-go**
+  (e.g. $1.25/1M input, $4.25/1M output for Muse Spark 1.3, no stated free
+  tier), so under the locked free-only rule no live call or paid path was
+  added. `muse-clone` remains a deterministic OpenAI-compatible loopback
+  clone. Details: `docs/META_MODEL_API.md`.
 - Gemini tool use in crewAI 1.15.52 is prompt-based ReAct, not native
   function calling.
 - `step_callback` does not fire for a single-shot final answer (only after a
