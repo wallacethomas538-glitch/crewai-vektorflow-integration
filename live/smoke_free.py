@@ -13,12 +13,21 @@ Supported providers:
               Free-tier AI Studio key (GEMINI_API_KEY or --key-file).
   openrouter  OpenRouter `:free` model via the OpenAI-compatible route
               (OPENROUTER_API_KEY). Use a model id ending in `:free`.
+  meta        PAID, opt-in only: Meta Model API (OpenAI-compatible Chat
+              Completions, https://api.meta.ai/v1, model muse-spark-1.3,
+              MODEL_API_KEY). Pay-as-you-go; disabled unless BOTH
+              --allow-paid-meta and --max-cost-usd are passed, and no paid
+              fallback exists for any other provider. Use only with explicit
+              approval for Meta Model API spend.
 
 Usage:
     GEMINI_API_KEY=... python live/smoke_free.py --provider gemini \
         [--model gemini/gemini-3.5-flash-lite] [--out FILE]
     OPENROUTER_API_KEY=... python live/smoke_free.py --provider openrouter \
         [--model z-ai/glm-5.3:free] [--out FILE]
+    MODEL_API_KEY=... python live/smoke_free.py --provider meta \
+        --allow-paid-meta --max-cost-usd 0.25 \
+        [--model muse-spark-1.3] [--suite extended] [--out FILE]
 """
 
 # Extended live suite (--suite extended) adds:
@@ -45,8 +54,44 @@ os.environ.setdefault("CREWAI_TESTING", "true")
 DEFAULTS = {
     "gemini": "gemini/gemini-3.5-flash-lite",
     "openrouter": "z-ai/glm-5.3:free",
+    "meta": "muse-spark-1.3",
 }
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+META_BASE_URL = "https://api.meta.ai/v1"
+META_MAX_TOKENS = 1024
+# Published Standard-mode pay-as-you-go rates (USD per 1M tokens) from
+# https://dev.meta.ai/docs/pricing-rate-limits, checked 2026-12-20.
+META_PRICING_PER_MILLION_USD = {
+    "muse-spark-1.3": {"input": 1.25, "cached_input": 0.15, "output": 4.25},
+    "muse-spark-1.2": {"input": 1.25, "cached_input": 0.15, "output": 4.25},
+    "muse-spark-1.1": {"input": 1.25, "cached_input": 0.15, "output": 4.25},
+}
+
+
+def estimate_meta_cost(usage: dict[str, Any] | None, model: str) -> float | None:
+    """Estimate USD cost from crewAI's token usage summary and published rates.
+
+    Conservative: prompt tokens minus any reported cached tokens are billed at
+    the input rate, cached tokens at the cached-input rate. Reasoning tokens
+    are assumed to be included in completion_tokens (as documented for Meta
+    Model API) and if a separate reasoning count is larger, the larger count is
+    used for output. This is an estimate, not a provider billing invoice.
+    """
+    pricing = META_PRICING_PER_MILLION_USD.get(model)
+    if not usage or pricing is None:
+        return None
+    prompt = int(usage.get("prompt_tokens") or 0)
+    cached = min(int(usage.get("cached_prompt_tokens") or 0), max(prompt, 0))
+    uncached = max(prompt - cached, 0)
+    completion = int(usage.get("completion_tokens") or 0)
+    reasoning = int(usage.get("reasoning_tokens") or 0)
+    output = max(completion, reasoning)
+    cost = (
+        uncached * pricing["input"]
+        + cached * pricing["cached_input"]
+        + output * pricing["output"]
+    ) / 1_000_000
+    return round(cost, 6)
 SCENARIO_TIMEOUT = 180
 RETRYABLE_MARKERS = (
     "429", "resource_exhausted", "quota", "rate limit", "rate_limit",
@@ -189,6 +234,22 @@ def make_llm(provider: str, api_key: str, model: str):
             timeout=120,
             max_retries=1,
         )
+    if provider == "meta":
+        if model not in META_PRICING_PER_MILLION_USD:
+            raise SystemExit(
+                "meta provider rejects unknown-cost models; allowed: "
+                + ", ".join(sorted(META_PRICING_PER_MILLION_USD))
+            )
+        return LLM(
+            model=model,
+            custom_openai=True,
+            base_url=META_BASE_URL,
+            api_key=api_key,
+            temperature=0,
+            timeout=120,
+            max_retries=1,
+            max_tokens=META_MAX_TOKENS,
+        )
     raise SystemExit(f"unknown provider: {provider}")
 
 
@@ -207,10 +268,41 @@ def main() -> int:
     ap.add_argument("--suite", choices=["basic", "extended"], default="basic",
                     help="basic = 5 scenarios; extended adds flow, guardrail "
                          "retry and VektorFlow adapter flow")
+    ap.add_argument("--allow-paid-meta", action="store_true",
+                    help="PAID opt-in for --provider meta only: explicitly "
+                         "authorize pay-as-you-go Meta Model API requests")
+    ap.add_argument("--max-cost-usd", type=float, default=0.25,
+                    help="cost cap for paid meta runs (default 0.25); "
+                         "run aborts between scenarios when estimated cost "
+                         "reaches the cap")
     args = ap.parse_args()
 
     model = args.model or os.environ.get("SMOKE_MODEL") or DEFAULTS[args.provider]
-    env_name = "GEMINI_API_KEY" if args.provider == "gemini" else "OPENROUTER_API_KEY"
+    if args.provider == "meta":
+        if not args.allow_paid_meta:
+            print(
+                "ERROR: meta provider is PAID (pay-as-you-go, no free tier). "
+                "Free-only default blocks it; pass --allow-paid-meta only with "
+                "explicit approval for Meta Model API spend.",
+                file=sys.stderr,
+            )
+            return 2
+        if args.max_cost_usd <= 0:
+            print("ERROR: --max-cost-usd must be positive", file=sys.stderr)
+            return 2
+        if model not in META_PRICING_PER_MILLION_USD:
+            print(
+                "ERROR: meta provider rejects unknown-cost model "
+                f"{model!r}; allowed: "
+                + ", ".join(sorted(META_PRICING_PER_MILLION_USD)),
+                file=sys.stderr,
+            )
+            return 2
+    env_name = {
+        "gemini": "GEMINI_API_KEY",
+        "openrouter": "OPENROUTER_API_KEY",
+        "meta": "MODEL_API_KEY",
+    }[args.provider]
     key = os.environ.get(env_name, "").strip()
     if not key and args.key_file:
         with open(args.key_file) as f:
@@ -425,7 +517,23 @@ def main() -> int:
         ]
 
     results = []
+    aborted_reason = None
     for idx, (name, fn) in enumerate(scenarios):
+        if args.provider == "meta":
+            try:
+                so_far = estimate_meta_cost(
+                    llm.get_token_usage_summary().model_dump(), model
+                )
+            except Exception:
+                so_far = None
+            if so_far is not None and so_far >= args.max_cost_usd:
+                aborted_reason = "cost_cap_reached"
+                print(
+                    f"ERROR: estimated Meta cost ${so_far:.6f} reached cap "
+                    f"${args.max_cost_usd:.6f}; stopping before {name}",
+                    file=sys.stderr,
+                )
+                break
         if idx and args.pause > 0:
             time.sleep(args.pause)
         results.append(run_scenario(name, fn, retries=args.retries))
@@ -439,7 +547,20 @@ def main() -> int:
         usage = llm.get_token_usage_summary().model_dump()
     except Exception:  # never fail the report because usage isn't available
         usage = None
-    if provider_cost_check and provider_cost_check.get("verified_zero_cost"):
+    estimated_cost_usd = None
+    if args.provider == "meta":
+        estimated_cost_usd = estimate_meta_cost(usage, model)
+        cost_usd = estimated_cost_usd
+        billing_note = (
+            "PAID provider: Meta Model API is pay-as-you-go (no free tier); "
+            "run was explicitly authorized with --allow-paid-meta. Cost is an "
+            "estimate from published Standard-mode token rates "
+            f"(input ${META_PRICING_PER_MILLION_USD[model]['input']}/1M, "
+            f"cached input ${META_PRICING_PER_MILLION_USD[model]['cached_input']}/1M, "
+            f"output ${META_PRICING_PER_MILLION_USD[model]['output']}/1M) and "
+            "reported token usage; it is not a provider billing invoice."
+        )
+    elif provider_cost_check and provider_cost_check.get("verified_zero_cost"):
         cost_usd = provider_cost_check.get("reported_cost_usd")
         billing_note = (
             "OpenRouter preflight response reported usage.cost = 0 for the "
@@ -465,17 +586,37 @@ def main() -> int:
         cost_usd = None
         billing_note = ("Provider API does not report billing/cost in these "
                         "responses; no paid fallback or alternate model was used.")
+    is_meta = args.provider == "meta"
     record = {
-        "kind": "live-free-tier-smoke",
+        "kind": "live-paid-meta-smoke" if is_meta else "live-free-tier-smoke",
         "verification": "live-verified",
         "suite": args.suite,
+        "free_tier": not is_meta,
         "note": ("Live smoke is separate from the 40-test offline mock suite; "
                  "do not add these counts to the mock 40/40."),
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "provider": args.provider,
         "model": model,
-        "api_key_source": "user-supplied free-tier key (value not recorded)",
+        "api_key_source": (
+            "user-supplied MODEL_API_KEY for explicitly authorized paid Meta "
+            "verification (value not recorded)"
+            if is_meta
+            else "user-supplied free-tier key (value not recorded)"
+        ),
         "cost_usd": cost_usd,
+        "estimated_cost_usd": estimated_cost_usd,
+        "cost_basis": (
+            "estimated_from_published_rates_and_reported_usage"
+            if is_meta
+            else ("provider_reported_zero_cost" if cost_usd == 0 else None)
+        ),
+        "cost_cap_usd": args.max_cost_usd if is_meta else None,
+        "pricing_usd_per_million_tokens": (
+            META_PRICING_PER_MILLION_USD.get(model) if is_meta else None
+        ),
+        "paid_provider_authorized": is_meta,
+        "aborted_reason": aborted_reason,
+        "scenarios_planned": len(scenarios),
         "provider_cost_check": provider_cost_check,
         "billing_note": billing_note,
         "scenarios_passed": passed,
@@ -495,8 +636,13 @@ def main() -> int:
           f"provider={args.provider} model={model}")
     if usage:
         print("token_usage:", json.dumps(usage))
+    if is_meta:
+        print(f"meta estimated_cost_usd: {estimated_cost_usd} "
+              f"(cap ${args.max_cost_usd:.6f}; estimate from published rates)")
     print("saved:", out_path)
-    return 0 if passed == len(results) else 1
+    if aborted_reason:
+        return 4
+    return 0 if passed == len(results) and len(results) == len(scenarios) else 1
 
 
 if __name__ == "__main__":

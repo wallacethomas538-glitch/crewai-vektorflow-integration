@@ -35,8 +35,10 @@ documented as pay-as-you-go with per-token charges and no stated free tier.
 Therefore:
 
 - No Meta Model API live call, smoke run, or key was used.
-- No paid path or live Meta provider integration was added to the code,
-  scripts, or CI.
+- Free-only remains the default: `live/smoke_free.py` has no paid fallback,
+  and the explicit Meta mode is gated off unless `--allow-paid-meta` is
+  passed (see below). No paid path is enabled in the 40 offline tests,
+  adapter, extras, or CI.
 - The existing offline `muse-clone` in `harness/mock_backends.py` remains a
   deterministic **OpenAI-compatible loopback wire-format clone**. It exercises
   crewAI's OpenAI-compatible routing/parsing and is not evidence of live Meta
@@ -45,22 +47,38 @@ Therefore:
   behavior (headers, usage fields, tool-call format, error shapes, billing)
   is unverified against the real endpoint.
 
-## What would be needed for live verification
+## Opt-in paid live mode (implemented, not run)
 
-Only after Wallace explicitly lifts the free-only rule for Meta Model API and
-confirms funds/credits are available:
+As of commit after `4a6cd8d`, `live/smoke_free.py` includes a gated
+`--provider meta` mode for when Wallace explicitly authorizes Meta Model API
+spend:
 
-1. Provide `MODEL_API_KEY` through the environment or a local key file (never
-   commit it; never write it to result JSON).
-2. Add a separate, opt-in `meta` provider mode to `live/smoke_free.py` (or a
-   clearly named paid-provider script) pointed at
-   `https://api.meta.ai/v1` with `--model muse-spark-1.3`, using the
-   OpenAI-compatible Chat Completions endpoint first and optionally checking
-   Responses API usage fields.
-3. Decide whether to add a small cost preflight / token cap and record usage
-   evidence separately from the 40-test offline suite.
-4. Optionally extend the offline mock with Anthropic Messages-format and
-   Responses API clones if those protocols need deterministic coverage.
+```sh
+MODEL_API_KEY=... .venv/bin/python live/smoke_free.py \
+  --provider meta --model muse-spark-1.3 \
+  --allow-paid-meta --max-cost-usd 0.25 --suite extended
+```
 
-Until then, the 40-test offline count, 11 adapter tests, 13 extras tests, and
-free-tier Gemini/OpenRouter live evidence remain the verified scope.
+Safety properties:
+
+- Blocked unless **both** `--provider meta` and `--allow-paid-meta` are passed;
+  without the flag it exits 2 before importing crewAI or making any request.
+- Rejects any model id not in the published Standard pricing table
+  (`muse-spark-1.3`, `muse-spark-1.2`, `muse-spark-1.1`).
+- Uses the OpenAI-compatible Chat Completions route via
+  `custom_openai=True`, `base_url=https://api.meta.ai/v1`, and bounds output
+  with `max_tokens=1024`.
+- Checks estimated cumulative cost against `--max-cost-usd` (default 0.25)
+  between scenarios and aborts with exit code 4 if reached.
+- Records `kind: "live-paid-meta-smoke"`, `free_tier: false`,
+  `paid_provider_authorized: true`, pricing table, estimated cost from
+  published token rates and reported usage, and no key values.
+- Cost is an **estimate**, not a provider billing invoice; a single in-flight
+  scenario can go slightly past the cap before the check. Live behavior of the
+  real endpoint (headers, usage fields, tool-call format, billing) remains
+  **unverified** until a key is supplied and the run is executed.
+- No paid fallback exists for any other provider; Gemini and OpenRouter free
+  paths remain free-only.
+
+No `MODEL_API_KEY` was present in the environment or common key-file locations
+on 2026-12-20, so this mode has not been executed live.

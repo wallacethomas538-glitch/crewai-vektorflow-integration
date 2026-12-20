@@ -165,6 +165,12 @@ GEMINI_API_KEY=... .venv/bin/python live/smoke_free.py \
 # OpenRouter :free model (non-:free ids are rejected)
 OPENROUTER_API_KEY=... .venv/bin/python live/smoke_free.py \
   --provider openrouter --model z-ai/glm-5.3:free --suite extended
+
+# Meta Model API (PAID, opt-in; disabled without --allow-paid-meta)
+# muse-spark-1.3 is pay-as-you-go, no free tier; use only with explicit approval
+MODEL_API_KEY=... .venv/bin/python live/smoke_free.py \
+  --provider meta --model muse-spark-1.3 \
+  --allow-paid-meta --max-cost-usd 0.25 --suite extended
 ```
 
 - `--suite basic` runs 5 scenarios: raw LLM call, single-agent task, tool
@@ -179,6 +185,12 @@ OPENROUTER_API_KEY=... .venv/bin/python live/smoke_free.py \
   requests. Gemini responses do not report billing/cost, so zero cost cannot
   be independently verified from the response — the key is a user-supplied
   free-tier key and no paid fallback is configured.
+- Meta runs are **paid** and gated by `--allow-paid-meta` plus a cost cap
+  (`--max-cost-usd`, default 0.25 checked between scenarios). Unknown-cost
+  model ids are rejected; results are labelled `live-paid-meta-smoke` and
+  `free_tier: false`, with cost estimated from published rates. This mode has
+  not been executed (no `MODEL_API_KEY` was available). See
+  `docs/META_MODEL_API.md`.
 
 Recorded evidence:
 - `live/results/live-smoke-gemini-20261220T121511Z.json` — basic 5/5, 7 calls, 940 tokens, 5.02 s
@@ -234,9 +246,10 @@ Workaround used in tests and adapter: Flows set the private class flag
   2026-12-20: base URL `https://api.meta.ai/v1` with Responses, OpenAI-compatible
   Chat Completions, and Anthropic Messages endpoints. It is **pay-as-you-go**
   (e.g. $1.25/1M input, $4.25/1M output for Muse Spark 1.3, no stated free
-  tier), so under the locked free-only rule no live call or paid path was
-  added. `muse-clone` remains a deterministic OpenAI-compatible loopback
-  clone. Details: `docs/META_MODEL_API.md`.
+  tier), so under the free-only default no live call was made and no paid
+  fallback exists. An opt-in paid Meta mode is gated off by default; see
+  `docs/META_MODEL_API.md`. `muse-clone` remains a deterministic
+  OpenAI-compatible loopback clone.
 - Gemini tool use in crewAI 1.15.52 is prompt-based ReAct, not native
   function calling.
 - `step_callback` does not fire for a single-shot final answer (only after a

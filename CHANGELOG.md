@@ -4,14 +4,25 @@ All notable changes to this repository are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Gated paid Meta Model API mode in `live/smoke_free.py`: `--provider meta`
+  requires `--allow-paid-meta` and a `--max-cost-usd` cap (default 0.25),
+  accepts only published-price Muse Spark models (default `muse-spark-1.3`),
+  uses `https://api.meta.ai/v1` via the OpenAI-compatible route with
+  `max_tokens=1024`, aborts between scenarios when estimated cost reaches the
+  cap, and records `kind: "live-paid-meta-smoke"` / `free_tier: false` with
+  estimated cost and no key values. Not executed (no `MODEL_API_KEY` available).
+
 ### Documentation
 
 - Added `docs/META_MODEL_API.md` with verified public provider facts for Meta
   Model API (`https://api.meta.ai/v1`, `muse-spark-1.3`, 1,048,576-token
   context, Responses / OpenAI-compatible Chat Completions / Anthropic Messages
   endpoints, Bearer `MODEL_API_KEY`) and recorded that it is pay-as-you-go with
-  no stated free tier. No live call or paid path was added under the locked
-  free-only rule; `muse-clone` remains an OpenAI-compatible loopback mock.
+  no stated free tier. No live call was made under the locked free-only rule;
+  `muse-clone` remains an OpenAI-compatible loopback mock. A separate opt-in
+  paid Meta mode is implemented and gated off by default.
 
 ## [1.0.0] — 2026-12-20
 

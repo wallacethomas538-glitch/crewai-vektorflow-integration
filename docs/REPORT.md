@@ -141,8 +141,9 @@ Caveats:
   Anthropic Messages endpoints, Bearer `MODEL_API_KEY`). The provider is
   **pay-as-you-go** with no stated free tier (Standard Muse Spark 1.3:
   $1.25/1M input, $4.25/1M output, $0.15/1M cached input). Under the locked
-  free-only rule **no live call, paid path, or key was used**; see
-  `docs/META_MODEL_API.md`. `muse-clone` remains a deterministic
+  free-only rule **no live call or key was used**; an opt-in paid Meta mode is
+  implemented in `live/smoke_free.py` and gated off by default (see
+  `docs/META_MODEL_API.md`). `muse-clone` remains a deterministic
   OpenAI-compatible loopback wire-format clone and is **not** evidence of
   live Meta Model API compatibility.
 - Responses are deterministic (schema-generated JSON for structured-output
@@ -425,9 +426,12 @@ Not yet proven / follow-up:
   2026-12-20 (`https://api.meta.ai/v1`, Responses / Chat Completions /
   Messages endpoints). It is pay-as-you-go with no stated free tier
   ($1.25/1M input, $4.25/1M output for Muse Spark 1.3 Standard), so under the
-  locked free-only rule no live call or paid path was added; `muse-clone` is
-  an OpenAI-compatible loopback mock, not proof of live compatibility. See
-  `docs/META_MODEL_API.md`.
+  free-only default no live call was made and no paid fallback exists;
+  `muse-clone` is an OpenAI-compatible loopback mock, not proof of live
+  compatibility. See `docs/META_MODEL_API.md`. An opt-in paid mode
+  (`live/smoke_free.py --provider meta --allow-paid-meta --max-cost-usd ...`)
+  is implemented and gated off by default, awaiting spend approval and a
+  `MODEL_API_KEY`; it has not been executed live.
 - Live Supabase project against `SupabaseRunStore` (only mocked HTTP contract
   tested so far).
 - Broader live-provider quality/cost matrix: free-tier smoke covers two free

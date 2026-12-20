@@ -256,8 +256,9 @@ is emitted when the request sets <code>stream: true</code>.</p>
 Anthropic Messages endpoints, Bearer <code>MODEL_API_KEY</code>). The provider is
 <strong>pay-as-you-go</strong> with no stated free tier (Standard Muse Spark 1.3:
 $1.25/1M input, $4.25/1M output, $0.15/1M cached input). Under the locked
-free-only rule <strong>no live call, paid path, or key was used</strong>; see
-<code>docs/META_MODEL_API.md</code>. <code>muse-clone</code> remains a deterministic
+free-only rule <strong>no live call or key was used</strong>; an opt-in paid Meta mode is
+implemented in <code>live/smoke_free.py</code> and gated off by default (see
+<code>docs/META_MODEL_API.md</code>). <code>muse-clone</code> remains a deterministic
 OpenAI-compatible loopback wire-format clone and is <strong>not</strong> evidence of
 live Meta Model API compatibility.</li>
 <li>Responses are deterministic (schema-generated JSON for structured-output
@@ -752,9 +753,12 @@ when the free <code>lancedb</code> wheel is installable.</li>
 2026-12-20 (<code>https://api.meta.ai/v1</code>, Responses / Chat Completions /
 Messages endpoints). It is pay-as-you-go with no stated free tier
 ($1.25/1M input, $4.25/1M output for Muse Spark 1.3 Standard), so under the
-locked free-only rule no live call or paid path was added; <code>muse-clone</code> is
-an OpenAI-compatible loopback mock, not proof of live compatibility. See
-<code>docs/META_MODEL_API.md</code>.</li>
+free-only default no live call was made and no paid fallback exists;
+<code>muse-clone</code> is an OpenAI-compatible loopback mock, not proof of live
+compatibility. See <code>docs/META_MODEL_API.md</code>. An opt-in paid mode
+(<code>live/smoke_free.py --provider meta --allow-paid-meta --max-cost-usd ...</code>)
+is implemented and gated off by default, awaiting spend approval and a
+<code>MODEL_API_KEY</code>; it has not been executed live.</li>
 <li>Live Supabase project against <code>SupabaseRunStore</code> (only mocked HTTP contract
 tested so far).</li>
 <li>Broader live-provider quality/cost matrix: free-tier smoke covers two free
