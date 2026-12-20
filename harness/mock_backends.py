@@ -292,6 +292,8 @@ class MockState:
         self.requests: list[dict[str, Any]] = []
         self.stats: dict[str, BackendStats] = {}
         self.fail_next: dict[str, int] = {}
+        self.rate_limit_next: dict[str, int] = {}
+        self.retry_after: dict[str, str] = {}
         self.delay_seconds: dict[str, float] = {}
 
     def note(self, backend: str, path: str, payload: dict[str, Any]) -> None:
@@ -309,6 +311,8 @@ class MockState:
             self.requests.clear()
             self.stats.clear()
             self.fail_next.clear()
+            self.rate_limit_next.clear()
+            self.retry_after.clear()
             self.delay_seconds.clear()
 
 
@@ -348,13 +352,37 @@ class Handler(BaseHTTPRequestHandler):
         except json.JSONDecodeError:
             return {}
 
-    def _send_json(self, payload: dict[str, Any], status: int = 200) -> None:
+    def _send_json(
+        self,
+        payload: dict[str, Any],
+        status: int = 200,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         body = json.dumps(payload).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        for key, value in (headers or {}).items():
+            self.send_header(key, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def _send_rate_limit(self, backend: str) -> None:
+        """Send a deterministic HTTP 429 (with Retry-After) for tests."""
+        headers = {}
+        retry_after = STATE.retry_after.get(backend)
+        if retry_after is not None:
+            headers["Retry-After"] = retry_after
+        self._send_json(
+            {"error": {
+                "message": "mock rate limit exceeded",
+                "type": "rate_limit_error",
+                "param": None,
+                "code": "rate_limit_exceeded",
+            }},
+            429,
+            headers=headers,
+        )
 
     def _send_sse(self, chunks: list[str]) -> None:
         self.send_response(200)
@@ -403,6 +431,15 @@ class Handler(BaseHTTPRequestHandler):
         STATE.note(backend, "chat.completions", body)
 
         stats = STATE.stat(backend)
+        with STATE.lock:
+            remaining_limit = STATE.rate_limit_next.get(backend, 0)
+            if remaining_limit:
+                STATE.rate_limit_next[backend] = remaining_limit - 1
+        if remaining_limit:
+            with STATE.lock:
+                stats.errors += 1
+            self._send_rate_limit(backend)
+            return
         with STATE.lock:
             remaining_fail = STATE.fail_next.get(backend, 0)
             if remaining_fail:
@@ -509,6 +546,15 @@ class Handler(BaseHTTPRequestHandler):
         backend = "gemini"
         STATE.note(backend, "generateContent", {"model": model, **body})
         stats = STATE.stat(backend)
+        with STATE.lock:
+            remaining_limit = STATE.rate_limit_next.get(backend, 0)
+            if remaining_limit:
+                STATE.rate_limit_next[backend] = remaining_limit - 1
+        if remaining_limit:
+            with STATE.lock:
+                stats.errors += 1
+            self._send_rate_limit(backend)
+            return
 
         contents = body.get("contents") or []
         texts: list[str] = []

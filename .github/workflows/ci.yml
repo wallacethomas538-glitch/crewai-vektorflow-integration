@@ -29,3 +29,41 @@ jobs:
 
       - name: Bootstrap pinned crewAI + minimal dependencies + run 40 tests
         run: ./scripts/bootstrap.sh
+
+  extras-and-adapter:
+    name: Adapter + extras tests (x86_64, free extras)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bootstrap extras + run 40 offline, adapter and extras suites
+        run: ./scripts/bootstrap_extras.sh
+
+  dependency-audit:
+    name: Dependency audit (pip-audit / OSV)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-audit
+        run: python -m pip install --no-cache-dir pip-audit==2.10.1
+
+      - name: Audit pinned minimal requirements
+        run: pip-audit -r requirements-min.txt --progress-spinner off
+
+      - name: Audit pinned free extras
+        run: pip-audit -r requirements-extras.txt --progress-spinner off

@@ -1,0 +1,101 @@
+{
+  "kind": "offline-adapter-demo",
+  "verification": "offline-deterministic-mock",
+  "note": "Runs through loopback clones of OpenAI-compatible APIs. Proves adapter/orchestration/tool wiring, not live model quality.",
+  "generated_at": "2026-12-20T13:17:08+00:00",
+  "workflow": "ecommerce-order-triage",
+  "workflow_version": "1.0.0",
+  "requests_to_mock_backend": 5,
+  "run": {
+    "run_id": "20261220T131703Z-980eae536f",
+    "workflow": "ecommerce-order-triage",
+    "workflow_version": "1.0.0",
+    "status": "succeeded",
+    "inputs": {
+      "order_id": "VF-1001",
+      "customer_name": "Alex",
+      "sku": "SKU-42"
+    },
+    "outputs": {
+      "triage": "Thought: the tool already answered, so I can finish.\nFinal Answer: [opencode] tool output observed -> ORDER[mock-order_id]=shipped, items=SKU-42 x2, risk=low",
+      "stock_check": "Thought: the tool already answered, so I can finish.\nFinal Answer: [opencode] tool output observed -> STOCK[mock-sku]=12 available, warehouse=EU-1",
+      "reply_draft": "[opencode] Current Task: Draft a concise customer reply to Alex about order VF-1001, using the triage and stock context below. Do not invent facts that are not in the context. Context from previous steps: - triage: Thought: the too ::digest=6c04f244"
+    },
+    "steps": [
+      {
+        "id": "triage",
+        "agent": "triage_agent",
+        "status": "succeeded",
+        "output": "Thought: the tool already answered, so I can finish.\nFinal Answer: [opencode] tool output observed -> ORDER[mock-order_id]=shipped, items=SKU-42 x2, risk=low",
+        "latency_s": 3.0925,
+        "token_usage": {
+          "total_tokens": 207,
+          "prompt_tokens": 156,
+          "cached_prompt_tokens": 0,
+          "completion_tokens": 51,
+          "reasoning_tokens": 0,
+          "cache_creation_tokens": 0,
+          "successful_requests": 2
+        }
+      },
+      {
+        "id": "stock_check",
+        "agent": "inventory_agent",
+        "status": "succeeded",
+        "output": "Thought: the tool already answered, so I can finish.\nFinal Answer: [opencode] tool output observed -> STOCK[mock-sku]=12 available, warehouse=EU-1",
+        "latency_s": 0.4299,
+        "token_usage": {
+          "total_tokens": 503,
+          "prompt_tokens": 404,
+          "cached_prompt_tokens": 0,
+          "completion_tokens": 99,
+          "reasoning_tokens": 0,
+          "cache_creation_tokens": 0,
+          "successful_requests": 4
+        }
+      },
+      {
+        "id": "reply_draft",
+        "agent": "reply_agent",
+        "status": "succeeded",
+        "output": "[opencode] Current Task: Draft a concise customer reply to Alex about order VF-1001, using the triage and stock context below. Do not invent facts that are not in the context. Context from previous steps: - triage: Thought: the too ::digest=6c04f244",
+        "latency_s": 0.3813,
+        "token_usage": {
+          "total_tokens": 769,
+          "prompt_tokens": 586,
+          "cached_prompt_tokens": 0,
+          "completion_tokens": 183,
+          "reasoning_tokens": 0,
+          "cache_creation_tokens": 0,
+          "successful_requests": 5
+        }
+      }
+    ],
+    "final_output": "[opencode] Current Task: Draft a concise customer reply to Alex about order VF-1001, using the triage and stock context below. Do not invent facts that are not in the context. Context from previous steps: - triage: Thought: the too ::digest=6c04f244",
+    "error": null,
+    "created_at": "2026-12-20T13:17:03.666682Z",
+    "started_at": "2026-12-20T13:17:03.668127Z",
+    "finished_at": "2026-12-20T13:17:07.716889Z",
+    "duration_s": 4.048,
+    "metadata": {
+      "state": {
+        "id": "aee6d77e-064b-4a20-a3a8-6eedca8f4d69",
+        "order_id": "VF-1001",
+        "customer_name": "Alex",
+        "sku": "SKU-42",
+        "outputs": {
+          "triage": "Thought: the tool already answered, so I can finish.\nFinal Answer: [opencode] tool output observed -> ORDER[mock-order_id]=shipped, items=SKU-42 x2, risk=low",
+          "stock_check": "Thought: the tool already answered, so I can finish.\nFinal Answer: [opencode] tool output observed -> STOCK[mock-sku]=12 available, warehouse=EU-1",
+          "reply_draft": "[opencode] Current Task: Draft a concise customer reply to Alex about order VF-1001, using the triage and stock context below. Do not invent facts that are not in the context. Context from previous steps: - triage: Thought: the too ::digest=6c04f244"
+        },
+        "step_status": {
+          "triage": "succeeded",
+          "stock_check": "succeeded",
+          "reply_draft": "succeeded"
+        }
+      },
+      "flow_result": "[opencode] Current Task: Draft a concise customer reply to Alex about order VF-1001, using the triage and stock context below. Do not invent facts that are not in the context. Context from previous steps: - triage: Thought: the too ::digest=6c04f244",
+      "backend": "crewai.Flow"
+    }
+  }
+}

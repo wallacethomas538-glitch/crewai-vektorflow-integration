@@ -1,0 +1,71 @@
+{
+  "kind": "live-free-tier-smoke",
+  "verification": "live-verified",
+  "suite": "basic",
+  "note": "Live smoke is separate from the 40-test offline mock suite; do not add these counts to the mock 40/40.",
+  "generated_at": "2026-12-20T13:33:59+00:00",
+  "provider": "openrouter",
+  "model": "google/gemma-4-31b-it:free",
+  "api_key_source": "user-supplied free-tier key (value not recorded)",
+  "cost_usd": null,
+  "provider_cost_check": {
+    "checked": false,
+    "error": "HTTP 429: {\"error\":{\"message\":\"Provider returned error\",\"code\":429,\"metadata\":{\"raw\":\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use y",
+    "attempts": 3
+  },
+  "billing_note": "OpenRouter cost preflight could not complete (see provider_cost_check); model id ends in :free and no paid fallback was configured, but zero cost is not independently verified.",
+  "scenarios_passed": 4,
+  "scenarios_total": 5,
+  "total_latency_s": 205.43,
+  "token_usage": {
+    "total_tokens": 559,
+    "prompt_tokens": 526,
+    "cached_prompt_tokens": 0,
+    "completion_tokens": 33,
+    "reasoning_tokens": 0,
+    "cache_creation_tokens": 0,
+    "successful_requests": 5
+  },
+  "results": [
+    {
+      "scenario": "1_raw_llm_call",
+      "passed": true,
+      "detail": "reply='PONG'",
+      "latency_s": 19.34,
+      "attempts": 4,
+      "retry_wait_s": 30.0
+    },
+    {
+      "scenario": "2_single_agent_task",
+      "passed": true,
+      "detail": "raw='42'",
+      "latency_s": 3.03,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "3_tool_call",
+      "passed": false,
+      "detail": "RateLimitError: Error code: 429 - {'error': {'message': 'Rate limit exceeded: free-models-per-min. ', 'code': 429, 'metadata': {'headers': {'X-RateLimit-Limit': '20', 'X-RateLimit-Remaining': '0', 'X-RateLimit-Reset': '1797773580000'}, 'limit_source': 'openrouter_free_tier_per_minute', 'remedy_hint': 'Slow down req",
+      "latency_s": 65.67,
+      "attempts": 4,
+      "retry_wait_s": 30.0
+    },
+    {
+      "scenario": "4_structured_output",
+      "passed": true,
+      "detail": "pydantic={'city': 'Paris', 'temp_c': 21}",
+      "latency_s": 2.31,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "5_two_agent_crew",
+      "passed": true,
+      "detail": "t1='Paris' final='The capital of France is Paris.'",
+      "latency_s": 40.08,
+      "attempts": 3,
+      "retry_wait_s": 15.0
+    }
+  ]
+}

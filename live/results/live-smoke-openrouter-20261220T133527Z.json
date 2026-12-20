@@ -1,0 +1,76 @@
+{
+  "kind": "live-free-tier-smoke",
+  "verification": "live-verified",
+  "suite": "basic",
+  "note": "Live smoke is separate from the 40-test offline mock suite; do not add these counts to the mock 40/40.",
+  "generated_at": "2026-12-20T13:35:27+00:00",
+  "provider": "openrouter",
+  "model": "z-ai/glm-5.3:free",
+  "api_key_source": "user-supplied free-tier key (value not recorded)",
+  "cost_usd": 0,
+  "provider_cost_check": {
+    "checked": true,
+    "http_status": 200,
+    "model": "z-ai/glm-5.3:free",
+    "reported_cost_usd": 0,
+    "verified_zero_cost": true,
+    "prompt_tokens": 14,
+    "completion_tokens": 2,
+    "attempts": 1
+  },
+  "billing_note": "OpenRouter preflight response reported usage.cost = 0 for the :free model; all requests used only this :free model and no paid fallback was configured.",
+  "scenarios_passed": 5,
+  "scenarios_total": 5,
+  "total_latency_s": 20.16,
+  "token_usage": {
+    "total_tokens": 1382,
+    "prompt_tokens": 1081,
+    "cached_prompt_tokens": 0,
+    "completion_tokens": 301,
+    "reasoning_tokens": 233,
+    "cache_creation_tokens": 0,
+    "successful_requests": 7
+  },
+  "results": [
+    {
+      "scenario": "1_raw_llm_call",
+      "passed": true,
+      "detail": "reply='PONG'",
+      "latency_s": 3.33,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "2_single_agent_task",
+      "passed": true,
+      "detail": "raw='42'",
+      "latency_s": 2.6,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "3_tool_call",
+      "passed": true,
+      "detail": "tool_invoked=['17+25'] raw='The result of adding 17 and 25 is **42**.'",
+      "latency_s": 5.69,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "4_structured_output",
+      "passed": true,
+      "detail": "pydantic={'city': 'Paris', 'temp_c': 21}",
+      "latency_s": 3.69,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "5_two_agent_crew",
+      "passed": true,
+      "detail": "t1='Paris' final='The capital of France is Paris.'",
+      "latency_s": 4.85,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    }
+  ]
+}

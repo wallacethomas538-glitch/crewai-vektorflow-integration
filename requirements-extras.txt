@@ -1,0 +1,9 @@
+# Free OSS extras used by the adapter + extras suites on x86_64 Linux.
+# Pinned to the direct versions verified locally or resolved by crewAI's own
+# dependency ranges; transitive dependencies are resolved by pip.
+lancedb==0.42.1
+cel-python==0.5.0
+mcp==1.30.0
+fastapi==0.168.3
+uvicorn==0.58.0
+coverage==7.13.5

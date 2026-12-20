@@ -18,8 +18,12 @@ Usage:
     GEMINI_API_KEY=... python live/smoke_free.py --provider gemini \
         [--model gemini/gemini-3.5-flash-lite] [--out FILE]
     OPENROUTER_API_KEY=... python live/smoke_free.py --provider openrouter \
-        [--model google/gemma-4-31b-it:free] [--out FILE]
+        [--model z-ai/glm-5.3:free] [--out FILE]
 """
+
+# Extended live suite (--suite extended) adds:
+#   6_flow_start_listen, 7_guardrail_retry_then_pass,
+#   8_adapter_two_step_flow (the VektorFlow adapter running live).
 
 from __future__ import annotations
 
@@ -40,7 +44,7 @@ os.environ.setdefault("CREWAI_TESTING", "true")
 
 DEFAULTS = {
     "gemini": "gemini/gemini-3.5-flash-lite",
-    "openrouter": "google/gemma-4-31b-it:free",
+    "openrouter": "z-ai/glm-5.3:free",
 }
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 SCENARIO_TIMEOUT = 180
@@ -108,6 +112,60 @@ def run_scenario(
     }
 
 
+def check_openrouter_cost(api_key: str, model: str, timeout: float = 60.0) -> dict[str, Any]:
+    """Preflight one tiny :free request and read usage.cost from OpenRouter.
+
+    The key is sent only in the Authorization header and never returned or
+    written to results. A non-zero reported cost aborts the smoke run.
+    """
+    import httpx
+
+    attempts = 0
+    last_error = ""
+    while attempts < 3:
+        attempts += 1
+        try:
+            response = httpx.post(
+                f"{OPENROUTER_BASE_URL}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": model,
+                    "messages": [{"role": "user", "content": "Reply OK"}],
+                    "max_tokens": 2,
+                    "usage": {"include": True},
+                },
+                timeout=timeout,
+            )
+            if response.status_code == 429:
+                last_error = f"HTTP 429: {response.text[:200]}"
+                if attempts < 3:
+                    time.sleep(10 * attempts)
+                    continue
+                return {"checked": False, "error": last_error, "attempts": attempts}
+            response.raise_for_status()
+            data = response.json()
+            usage = data.get("usage") or {}
+            cost = usage.get("cost")
+            return {
+                "checked": True,
+                "http_status": response.status_code,
+                "model": model,
+                "reported_cost_usd": cost,
+                "verified_zero_cost": cost == 0,
+                "prompt_tokens": usage.get("prompt_tokens"),
+                "completion_tokens": usage.get("completion_tokens"),
+                "attempts": attempts,
+            }
+        except Exception as exc:  # noqa: BLE001 - recorded in results
+            last_error = f"{type(exc).__name__}: {str(exc)[:200]}"
+            if attempts < 3:
+                time.sleep(5 * attempts)
+    return {"checked": False, "error": last_error, "attempts": attempts}
+
+
 def make_llm(provider: str, api_key: str, model: str):
     from crewai import LLM
 
@@ -146,6 +204,9 @@ def main() -> int:
     ap.add_argument("--retries", type=int, default=2)
     ap.add_argument("--pause", type=float, default=2.0,
                     help="seconds to pause between scenarios")
+    ap.add_argument("--suite", choices=["basic", "extended"], default="basic",
+                    help="basic = 5 scenarios; extended adds flow, guardrail "
+                         "retry and VektorFlow adapter flow")
     args = ap.parse_args()
 
     model = args.model or os.environ.get("SMOKE_MODEL") or DEFAULTS[args.provider]
@@ -164,6 +225,21 @@ def main() -> int:
 
     llm = make_llm(args.provider, key, model)
     tool_calls: list[str] = []
+
+    provider_cost_check = None
+    if args.provider == "openrouter":
+        provider_cost_check = check_openrouter_cost(key, model)
+        print("openrouter cost check:", json.dumps(provider_cost_check), flush=True)
+        if (
+            provider_cost_check.get("checked")
+            and provider_cost_check.get("reported_cost_usd") not in (0, 0.0)
+        ):
+            print(
+                "ERROR: OpenRouter reported non-zero cost for a :free model; "
+                "aborting without further requests",
+                file=sys.stderr,
+            )
+            return 3
 
     @tool("add_numbers")
     def add_numbers(a: int, b: int) -> str:
@@ -227,6 +303,113 @@ def main() -> int:
         ok = "paris" in raw.lower() and t1.output is not None and t2.output is not None
         return (ok, f"t1={str(t1.output.raw)[:60]!r} final={raw[:100]!r}", {})
 
+    def s6_flow_start_listen():
+        from crewai.flow import Flow, listen, start
+
+        class LiveFlow(Flow):
+            _skip_auto_memory = True
+
+            @start()
+            def first(self):
+                self.state["answer"] = str(
+                    llm.call("Reply with exactly one word: FLOW")
+                )
+
+            @listen(first)
+            def second(self):
+                return self.state.get("answer")
+
+        flow = LiveFlow()
+        result = flow.kickoff()
+        text = str(result)
+        ok = "FLOW" in text.upper()
+        return ok, f"result={text[:80]!r}", {}
+
+    def s7_guardrail_retry_then_pass():
+        attempts: list[int] = []
+
+        def guard(output):
+            attempts.append(1)
+            if len(attempts) == 1:
+                return False, "first attempt rejected to exercise retry"
+            return True, output
+
+        a = Agent(role="GuardedAssistant", goal="Follow the format exactly",
+                  backstory="You answer exactly as asked.",
+                  llm=llm, max_iter=2)
+        t = Task(
+            description="Reply with exactly one word: GUARDED",
+            expected_output="one word",
+            agent=a,
+            guardrail=guard,
+            guardrail_max_retries=1,
+        )
+        out = Crew(agents=[a], tasks=[t]).kickoff()
+        raw = str(out.raw)
+        ok = len(attempts) >= 2 and "GUARDED" in raw.upper()
+        return (ok, f"guardrail_calls={len(attempts)} raw={raw[:120]!r}",
+                {"guardrail_calls": len(attempts)})
+
+    def s8_adapter_two_step_flow():
+        import tempfile
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if repo_root not in sys.path:
+            sys.path.insert(0, repo_root)
+        from vektorflow_crewai import LocalRunStore, VektorFlowAdapter, WorkflowSpec
+
+        spec = WorkflowSpec(
+            name="live-adapter-flow",
+            version="1.0.0",
+            agents=[
+                {
+                    "id": "writer",
+                    "role": "Concise Writer",
+                    "goal": "Follow short instructions exactly",
+                    "backstory": "You write one short response.",
+                    "llm": "default",
+                    "max_iter": 2,
+                }
+            ],
+            steps=[
+                {
+                    "id": "first",
+                    "agent": "writer",
+                    "description": "Reply with exactly one word: ADAPTER",
+                    "expected_output": "one word",
+                },
+                {
+                    "id": "second",
+                    "agent": "writer",
+                    "depends_on": ["first"],
+                    "description": (
+                        "Write one short sentence that includes the word "
+                        "ADAPTER and repeats the previous step output."
+                    ),
+                    "expected_output": "one sentence",
+                },
+            ],
+        )
+        with tempfile.TemporaryDirectory(prefix="vf-live-") as tmp:
+            adapter = VektorFlowAdapter(
+                spec,
+                llms={"default": llm},
+                store=LocalRunStore(os.path.join(tmp, "runs")),
+            )
+            record = adapter.run({})
+        statuses = {step["id"]: step["status"] for step in record.steps}
+        second = str(record.outputs.get("second", ""))
+        ok = (
+            record.status == "succeeded"
+            and statuses == {"first": "succeeded", "second": "succeeded"}
+            and "ADAPTER" in second.upper()
+        )
+        return (
+            ok,
+            f"status={record.status} statuses={statuses} "
+            f"final={second[:100]!r}",
+            {"steps": statuses},
+        )
+
     scenarios = [
         ("1_raw_llm_call", s1_raw_llm),
         ("2_single_agent_task", s2_single_agent),
@@ -234,6 +417,12 @@ def main() -> int:
         ("4_structured_output", s4_structured_output),
         ("5_two_agent_crew", s5_two_agent_crew),
     ]
+    if args.suite == "extended":
+        scenarios += [
+            ("6_flow_start_listen", s6_flow_start_listen),
+            ("7_guardrail_retry_then_pass", s7_guardrail_retry_then_pass),
+            ("8_adapter_two_step_flow", s8_adapter_two_step_flow),
+        ]
 
     results = []
     for idx, (name, fn) in enumerate(scenarios):
@@ -250,18 +439,45 @@ def main() -> int:
         usage = llm.get_token_usage_summary().model_dump()
     except Exception:  # never fail the report because usage isn't available
         usage = None
+    if provider_cost_check and provider_cost_check.get("verified_zero_cost"):
+        cost_usd = provider_cost_check.get("reported_cost_usd")
+        billing_note = (
+            "OpenRouter preflight response reported usage.cost = 0 for the "
+            ":free model; all requests used only this :free model and no "
+            "paid fallback was configured."
+        )
+    elif provider_cost_check and provider_cost_check.get("checked"):
+        cost_usd = provider_cost_check.get("reported_cost_usd")
+        billing_note = (
+            "OpenRouter preflight did not report cost = 0; model id ends in "
+            ":free and no paid fallback was configured, but zero cost is not "
+            "independently verified."
+        )
+    elif provider_cost_check:
+        cost_usd = None
+        billing_note = (
+            "OpenRouter cost preflight could not complete (see "
+            "provider_cost_check); model id ends in :free and no paid "
+            "fallback was configured, but zero cost is not independently "
+            "verified."
+        )
+    else:
+        cost_usd = None
+        billing_note = ("Provider API does not report billing/cost in these "
+                        "responses; no paid fallback or alternate model was used.")
     record = {
         "kind": "live-free-tier-smoke",
         "verification": "live-verified",
+        "suite": args.suite,
         "note": ("Live smoke is separate from the 40-test offline mock suite; "
                  "do not add these counts to the mock 40/40."),
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "provider": args.provider,
         "model": model,
         "api_key_source": "user-supplied free-tier key (value not recorded)",
-        "cost_usd": None,
-        "billing_note": ("Provider API does not report billing/cost in these "
-                         "responses; no paid fallback or alternate model was used."),
+        "cost_usd": cost_usd,
+        "provider_cost_check": provider_cost_check,
+        "billing_note": billing_note,
         "scenarios_passed": passed,
         "scenarios_total": len(results),
         "total_latency_s": round(sum(r["latency_s"] + r["retry_wait_s"] for r in results), 2),

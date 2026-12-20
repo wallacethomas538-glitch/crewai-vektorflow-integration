@@ -1,0 +1,96 @@
+{
+  "kind": "live-free-tier-smoke",
+  "verification": "live-verified",
+  "suite": "extended",
+  "note": "Live smoke is separate from the 40-test offline mock suite; do not add these counts to the mock 40/40.",
+  "generated_at": "2026-12-20T13:29:33+00:00",
+  "provider": "gemini",
+  "model": "gemini/gemini-3.5-flash-lite",
+  "api_key_source": "user-supplied free-tier key (value not recorded)",
+  "cost_usd": null,
+  "provider_cost_check": null,
+  "billing_note": "Provider API does not report billing/cost in these responses; no paid fallback or alternate model was used.",
+  "scenarios_passed": 8,
+  "scenarios_total": 8,
+  "total_latency_s": 10.17,
+  "token_usage": {
+    "total_tokens": 1324,
+    "prompt_tokens": 1244,
+    "cached_prompt_tokens": 0,
+    "completion_tokens": 80,
+    "reasoning_tokens": 0,
+    "cache_creation_tokens": 0,
+    "successful_requests": 12
+  },
+  "results": [
+    {
+      "scenario": "1_raw_llm_call",
+      "passed": true,
+      "detail": "reply='PONG'",
+      "latency_s": 0.93,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "2_single_agent_task",
+      "passed": true,
+      "detail": "raw='42'",
+      "latency_s": 0.71,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "3_tool_call",
+      "passed": true,
+      "detail": "tool_invoked=['17+25'] raw='42'",
+      "latency_s": 1.44,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "4_structured_output",
+      "passed": true,
+      "detail": "pydantic={'city': 'Paris', 'temp_c': 21}",
+      "latency_s": 1.0,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "5_two_agent_crew",
+      "passed": true,
+      "detail": "t1='Paris' final='The capital of France is Paris.'",
+      "latency_s": 1.63,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "6_flow_start_listen",
+      "passed": true,
+      "detail": "result='FLOW'",
+      "latency_s": 0.69,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "7_guardrail_retry_then_pass",
+      "passed": true,
+      "detail": "guardrail_calls=2 raw='GUARDED'",
+      "latency_s": 1.36,
+      "attempts": 1,
+      "retry_wait_s": 0.0,
+      "guardrail_calls": 2
+    },
+    {
+      "scenario": "8_adapter_two_step_flow",
+      "passed": true,
+      "detail": "status=succeeded statuses={'first': 'succeeded', 'second': 'succeeded'} final='Using the ADAPTER, the system connected properly, just like the previous ADAPTER output.'",
+      "latency_s": 2.41,
+      "attempts": 1,
+      "retry_wait_s": 0.0,
+      "steps": {
+        "first": "succeeded",
+        "second": "succeeded"
+      }
+    }
+  ]
+}

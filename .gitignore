@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 *.log
 .pytest_cache/
+examples/output/local_runs/
+.coverage
+htmlcov/
