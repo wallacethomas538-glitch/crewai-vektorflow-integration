@@ -21,8 +21,8 @@ No fork is maintained: upstream is fetched at the pinned commit by
 | Minimal venv | 80 packages, 205.8 MB installed |
 | Live free-tier smoke (separate from the 40) | **5 / 5** — Gemini 3.5 Flash-Lite, 7 calls, 940 tokens, 5.02 s, 0 retries (2026-12-20) |
 | License | MIT (`LICENSE`) |
-| CI | GitHub Actions workflow prepared; awaiting token `Workflows: Read and write` permission |
-| Report page | GitHub Pages (`docs/index.html`) |
+| CI | GitHub Actions: **passing**, 40 offline tests on Python 3.12 and 3.13 (run `50625221753`, commit `e7a557c`) |
+| Report page | GitHub Pages live: https://wallacethomas538-glitch.github.io/crewai-vektorflow-integration/ |
 
 Live smoke and the 40 mock tests are **separate counts**: 5 live scenarios are
 not added to the 40/40 offline result.
@@ -47,6 +47,7 @@ live/
 requirements-min.txt     74 pinned third-party packages (crewai itself not listed;
                          installed editable from the upstream clone)
 scripts/bootstrap.sh     fetch upstream at pinned commit + build venv + run tests
+.github/workflows/ci.yml GitHub Actions CI: 40 offline tests, Python 3.12/3.13
 docs/REPORT.md           this report
 docs/index.html          styled GitHub Pages version of this report
 LICENSE                  MIT
@@ -283,14 +284,15 @@ Caveats:
 
 - **License**: MIT (`LICENSE`, copyright 2026 Wallace Joseph Thomas III /
   VektorFlow AI Systems). GitHub reports MIT after push.
-- **CI**: GitHub Actions workflow `.github/workflows/ci.yml` is prepared to
-  run `scripts/bootstrap.sh` (pinned sparse crewAI fetch + minimal dependency
-  install + 40 offline tests) on push, pull request and manual dispatch, for
-  Python 3.12 and 3.13. Why not 3.10/3.11: `numpy==2.5.5` requires Python
-  >= 3.12; crewAI itself requires >= 3.10,<3.14. Pushing this workflow file is
-  blocked until the GitHub token has the `Workflows: Read and write`
-  permission; the 40 tests themselves pass locally.
-- **Pages**: `docs/index.html` is the styled report page served from the
-  repository's `/docs` path; the Markdown source remains `docs/REPORT.md`.
+- **CI**: `.github/workflows/ci.yml` runs `scripts/bootstrap.sh` (pinned
+  sparse crewAI fetch + minimal dependency install + 40 offline tests) on
+  push, pull request and manual dispatch, for Python 3.12 and 3.13. Why not
+  3.10/3.11: `numpy==2.5.5` requires Python >= 3.12; crewAI itself requires
+  >=3.10,<3.14. **Verified passing** on GitHub Actions run `50625221753`
+  (commit `e7a557c`): both the Python 3.12 and Python 3.13 jobs succeeded.
+- **Pages**: `docs/index.html` is the styled report page, live at
+  https://wallacethomas538-glitch.github.io/crewai-vektorflow-integration/
+  (served from the repository's `/docs` path; GitHub Pages build succeeded).
+  The Markdown source remains `docs/REPORT.md`.
 - **Keys**: no API keys or tokens are stored in the repository. The live
   script reads keys from environment variables or a local `--key-file`.

@@ -26,10 +26,9 @@ free-tier keys supplied through the environment; no key is stored in the repo.
   native Gemini provider: 7 LLM calls, 940 tokens, 5.02 s, no retries
   (2026-12-20). Cost is not reported by the Gemini API response; no paid
   fallback was configured.
-- **MIT licensed** (`LICENSE`) and the **report is published on GitHub
-  Pages**. The CI workflow (`.github/workflows/ci.yml`) is ready locally; it
-  still needs the GitHub token's `Workflows: Read and write` permission before
-  it can be pushed and verified.
+- **MIT licensed** (`LICENSE`), **CI** runs the 40 offline tests on GitHub
+  Actions for Python 3.12 and 3.13 (passing), and the **report is published on
+  GitHub Pages**.
 
 Report: https://wallacethomas538-glitch.github.io/crewai-vektorflow-integration/
 
@@ -62,6 +61,7 @@ requirements-min.txt           74 pinned third-party packages
 scripts/bootstrap.sh           fetch upstream + venv + run tests
 live/smoke_free.py             5-scenario live free-tier smoke (separate suite)
 live/results/                  recorded live-run JSON evidence
+.github/workflows/ci.yml       GitHub Actions CI for the 40 offline tests
 docs/REPORT.md                 full report: results, findings, caveats
 docs/index.html                styled GitHub Pages version of the report
 LICENSE                        MIT
