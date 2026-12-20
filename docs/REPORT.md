@@ -1,6 +1,6 @@
 # crewAI → VektorFlow Integration Test Report
 
-Date: 2026-12-17
+Date: 2026-12-17 · Updated: 2026-12-20
 Upstream repository: https://github.com/crewAIInc/crewAI.git
 Upstream commit: `bb07bbc1418718aea632550b16b7ec3194f1f46e`
 ("fix(cli): reject non-finite values in flow JSON output (#10526)")
@@ -12,13 +12,20 @@ No fork is maintained: upstream is fetched at the pinned commit by
 
 | Metric | Result |
 |---|---|
-| Test functions | 40 |
-| Passed (minimal dependency set, Z2Term / Alpine aarch64) | **40 / 40** in 19.3 s |
-| Passed (full dependency set, same host) | 40 / 40 (two runs: 48.7 s, 22.8 s) |
-| Failed | 0 |
-| Paid API keys used | 0 |
-| External network calls during tests | 0 (loopback mock server only) |
+| Offline test functions | 40 |
+| Offline passed (minimal dependency set, Z2Term / Alpine aarch64) | **40 / 40** in 19.3 s |
+| Offline passed (full dependency set, same host) | 40 / 40 (two runs: 48.7 s, 22.8 s) |
+| Offline failed | 0 |
+| Offline paid API keys used | 0 |
+| External network calls during offline tests | 0 (loopback mock server only) |
 | Minimal venv | 80 packages, 205.8 MB installed |
+| Live free-tier smoke (separate from the 40) | **5 / 5** — Gemini 3.5 Flash-Lite, 7 calls, 940 tokens, 5.02 s, 0 retries (2026-12-20) |
+| License | MIT (`LICENSE`) |
+| CI | GitHub Actions workflow prepared; awaiting token `Workflows: Read and write` permission |
+| Report page | GitHub Pages (`docs/index.html`) |
+
+Live smoke and the 40 mock tests are **separate counts**: 5 live scenarios are
+not added to the 40/40 offline result.
 
 Environment where the suite was built and run: Z2Term on Android 13 kernel
 (`5.15.197-android13-... (z2term)`), aarch64, Alpine Linux 3.21.10 rootfs
@@ -30,16 +37,22 @@ storage is visible at `/sdcard`.
 
 ```
 harness/
-  mock_backends.py   loopback HTTP server cloning 3 provider wire formats
-  conftest.py        fixtures (opencode_llm / muse_llm / gemini_llm), telemetry off
-  test_workflows.py  the 40 tests
-  run_tests.sh       runs pytest against the current venv
-requirements-min.txt 74 pinned third-party packages (crewai itself not listed;
-                     installed editable from the upstream clone)
-scripts/bootstrap.sh fetch upstream at pinned commit + build venv + run tests
+  mock_backends.py       loopback HTTP server cloning 3 provider wire formats
+  conftest.py            fixtures (opencode_llm / muse_llm / gemini_llm), telemetry off
+  test_workflows.py      the 40 offline tests
+  run_tests.sh           runs pytest against the current venv
+live/
+  smoke_free.py          5-scenario live free-tier smoke (separate suite)
+  results/               recorded live-run JSON evidence (no keys)
+requirements-min.txt     74 pinned third-party packages (crewai itself not listed;
+                         installed editable from the upstream clone)
+scripts/bootstrap.sh     fetch upstream at pinned commit + build venv + run tests
+docs/REPORT.md           this report
+docs/index.html          styled GitHub Pages version of this report
+LICENSE                  MIT
 ```
 
-Run:
+Run the offline suite (40 tests):
 
 ```
 ./scripts/bootstrap.sh
@@ -49,6 +62,14 @@ or against an existing environment:
 
 ```
 .venv/bin/python -m pytest -q harness/test_workflows.py -p no:cacheprovider
+```
+
+Run the separate live smoke (needs a free-tier key in the environment or
+`--key-file`; never commit keys):
+
+```
+GEMINI_API_KEY=... .venv/bin/python live/smoke_free.py \
+  --provider gemini --model gemini/gemini-3.5-flash-lite
 ```
 
 Bootstrap details: upstream is fetched with a partial, sparse clone
@@ -191,6 +212,15 @@ Implications for lightweight deployment:
    `multimodal`).
 7. Provider routing worked as documented for both the custom OpenAI-compatible
    route and the native Gemini route without LiteLLM.
+8. **Newer Gemini model ids route by pattern even when absent from hardcoded
+   constants**: `gemini-3.5-flash-lite` is not in `GEMINI_MODELS` but routed to
+   `GeminiCompletion` and passed all 5 live smoke scenarios. On the API-key
+   path with system instructions/tools, preflight token counting logs an
+   approximate-count warning because crewAI only calls the native
+   `count_tokens` endpoint when there is no unsupported context; actual API
+   usage metadata still reports real token counts (940 total in the smoke).
+   `gemini-2.5-flash-lite` returned HTTP 404 ("no longer available to new
+   users; use gemini-3.5-flash-lite").
 
 ## 7. Integration assessment for VektorFlow
 
@@ -207,9 +237,60 @@ Good structural fit (proven offline):
 Not yet proven / follow-up:
 - Flow memory, RAG/knowledge, persistence, MCP tools, CEL conditions,
   `crewai-tools`, CLI/TUI — blocked or untested under the minimal set.
-- No live-model quality/latency/cost evaluation (needs free-tier keys).
+- Broader live-provider evaluation: only the 5-scenario Gemini smoke has run
+  so far; no Gemini vs OpenCode/Mewsa quality/cost matrix, no long-running
+  rate-limit/quota measurement.
 - "Meta Muse" API shape unverified.
 - Pin `crewai==1.15.52` and install only needed extras in VektorFlow; set
   telemetry opt-out env vars.
 - Consider a tiny patch (or documented flag) to skip auto-memory when
   `lancedb` is absent.
+
+## 8. Live free-tier smoke (2026-12-20)
+
+A separate 5-scenario live smoke was run through the native Gemini provider
+using a user-supplied Google AI Studio key (`GEMINI_API_KEY`, not stored in
+the repo; passed locally via `--key-file`).
+
+- Model: `gemini/gemini-3.5-flash-lite` (resolved to `gemini-3.5-flash-lite`)
+- Result: **5 / 5 passed**, 0 retries, 7 LLM requests, 940 tokens
+  (885 prompt + 55 completion), 5.02 s total
+- Evidence: `live/results/live-smoke-gemini-20261220T121511Z.json`
+
+| Scenario | Result | Time | Evidence |
+|---|---|---|---|
+| 1_raw_llm_call | PASS | 0.76 s | `reply='PONG'` |
+| 2_single_agent_task | PASS | 0.78 s | `raw='42'` |
+| 3_tool_call | PASS | 1.33 s | `tool_invoked=['17+25']`, `raw='42'` |
+| 4_structured_output | PASS | 0.92 s | `{'city': 'Paris', 'temp_c': 21}` |
+| 5_two_agent_crew | PASS | 1.23 s | `t1='Paris'`, final one-sentence answer |
+
+Caveats:
+- This proves these 5 workflows work against a real Gemini endpoint through
+  crewAI's `GeminiCompletion` path; it does not add to the 40/40 mock count.
+- The Gemini API responses expose token usage but not billing/cost. Zero cost
+  is not independently verifiable from the response; the key was supplied as
+  a free-tier AI Studio key and the script has no paid fallback. Confirm the
+  Google project has no billing enabled if a hard zero-cost guarantee is
+  needed.
+- The script rejects OpenRouter model ids not ending in `:free`; it was not
+  run against OpenRouter in this batch.
+- Preflight token-count warnings on the API-key path with system
+  instructions/tools are expected (approximate estimate); actual token usage
+  is tracked from API usage metadata.
+
+## 9. Repository publishing
+
+- **License**: MIT (`LICENSE`, copyright 2026 Wallace Joseph Thomas III /
+  VektorFlow AI Systems). GitHub reports MIT after push.
+- **CI**: GitHub Actions workflow `.github/workflows/ci.yml` is prepared to
+  run `scripts/bootstrap.sh` (pinned sparse crewAI fetch + minimal dependency
+  install + 40 offline tests) on push, pull request and manual dispatch, for
+  Python 3.12 and 3.13. Why not 3.10/3.11: `numpy==2.5.5` requires Python
+  >= 3.12; crewAI itself requires >= 3.10,<3.14. Pushing this workflow file is
+  blocked until the GitHub token has the `Workflows: Read and write`
+  permission; the 40 tests themselves pass locally.
+- **Pages**: `docs/index.html` is the styled report page served from the
+  repository's `/docs` path; the Markdown source remains `docs/REPORT.md`.
+- **Keys**: no API keys or tokens are stored in the repository. The live
+  script reads keys from environment variables or a local `--key-file`.

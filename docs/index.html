@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crewAI → VektorFlow Integration Test Report</title>
+<meta name="description" content="Offline 40-test crewAI integration suite and separate live Gemini free-tier smoke results for VektorFlow.">
+<style>
+:root { --bg:#0d1117; --panel:#161b22; --border:#30363d; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --code:#1f2630; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+.topbar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:.75rem 1.25rem; align-items:center; padding:.7rem 1.25rem; background:rgba(13,17,23,.94); border-bottom:1px solid var(--border); backdrop-filter:blur(8px); }
+.topbar strong { font-size:.95rem; } .topbar nav { display:flex; flex-wrap:wrap; gap:1rem; font-size:.9rem; }
+main { max-width:980px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+h1 { font-size:2rem; line-height:1.2; margin:0 0 .5rem; }
+h2 { margin-top:2.5rem; padding-bottom:.35rem; font-size:1.35rem; border-bottom:1px solid var(--border); }
+h3 { margin-top:1.75rem; font-size:1.08rem; }
+code { background:var(--code); border-radius:4px; padding:.12em .35em; font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+pre { background:var(--code); border:1px solid var(--border); border-radius:8px; padding:1rem; overflow-x:auto; }
+pre code { background:transparent; padding:0; }
+table { width:100%; border-collapse:collapse; margin:1rem 0; display:block; overflow-x:auto; }
+th,td { border:1px solid var(--border); padding:.5rem .65rem; text-align:left; vertical-align:top; }
+th { background:var(--panel); } tr:nth-child(even) td { background:rgba(255,255,255,.015); }
+blockquote { margin:1rem 0; padding:.5rem 1rem; border-left:3px solid var(--accent); color:var(--muted); }
+hr { border:0; border-top:1px solid var(--border); margin:2rem 0; }
+.badges { display:flex; flex-wrap:wrap; gap:.5rem; margin:.75rem 0 0; } .badges img { height:20px; }
+footer { max-width:980px; margin:0 auto; padding:1.25rem; color:var(--muted); font-size:.85rem; border-top:1px solid var(--border); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <strong>crewAI × VektorFlow</strong>
+  <nav>
+    <a href="https://github.com/wallacethomas538-glitch/crewai-vektorflow-integration">Repository</a>
+    <a href="https://github.com/wallacethomas538-glitch/crewai-vektorflow-integration/blob/main/docs/REPORT.md">Markdown report</a>
+    <a href="https://github.com/wallacethomas538-glitch/crewai-vektorflow-integration/actions/workflows/ci.yml">CI runs</a>
+  </nav>
+</header>
+<main>
+<div class="badges">
+  <a href="https://github.com/wallacethomas538-glitch/crewai-vektorflow-integration/actions/workflows/ci.yml"><img src="https://github.com/wallacethomas538-glitch/crewai-vektorflow-integration/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/wallacethomas538-glitch/crewai-vektorflow-integration/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License"></a>
+</div>
+<h1>crewAI → VektorFlow Integration Test Report</h1>
+<p>Date: 2026-12-17 · Updated: 2026-12-20
+Upstream repository: https://github.com/crewAIInc/crewAI.git
+Upstream commit: <code>bb07bbc1418718aea632550b16b7ec3194f1f46e</code>
+(&quot;fix(cli): reject non-finite values in flow JSON output (#10526)&quot;)
+Upstream version: crewai 1.15.52 · License: MIT
+No fork is maintained: upstream is fetched at the pinned commit by
+<code>scripts/bootstrap.sh</code>.</p>
+<h2>1. Result summary</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Offline test functions</td>
+<td>40</td>
+</tr>
+<tr>
+<td>Offline passed (minimal dependency set, Z2Term / Alpine aarch64)</td>
+<td><strong>40 / 40</strong> in 19.3 s</td>
+</tr>
+<tr>
+<td>Offline passed (full dependency set, same host)</td>
+<td>40 / 40 (two runs: 48.7 s, 22.8 s)</td>
+</tr>
+<tr>
+<td>Offline failed</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Offline paid API keys used</td>
+<td>0</td>
+</tr>
+<tr>
+<td>External network calls during offline tests</td>
+<td>0 (loopback mock server only)</td>
+</tr>
+<tr>
+<td>Minimal venv</td>
+<td>80 packages, 205.8 MB installed</td>
+</tr>
+<tr>
+<td>Live free-tier smoke (separate from the 40)</td>
+<td><strong>5 / 5</strong> — Gemini 3.5 Flash-Lite, 7 calls, 940 tokens, 5.02 s, 0 retries (2026-12-20)</td>
+</tr>
+<tr>
+<td>License</td>
+<td>MIT (<code>LICENSE</code>)</td>
+</tr>
+<tr>
+<td>CI</td>
+<td>GitHub Actions workflow prepared; awaiting token <code>Workflows: Read and write</code> permission</td>
+</tr>
+<tr>
+<td>Report page</td>
+<td>GitHub Pages (<code>docs/index.html</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Live smoke and the 40 mock tests are <strong>separate counts</strong>: 5 live scenarios are
+not added to the 40/40 offline result.</p>
+<p>Environment where the suite was built and run: Z2Term on Android 13 kernel
+(<code>5.15.197-android13-... (z2term)</code>), aarch64, Alpine Linux 3.21.10 rootfs
+(musl libc). This is an ordinary Linux userspace inside Z2Term's root
+container — no app/APK conversion was involved or needed. Android's shared
+storage is visible at <code>/sdcard</code>.</p>
+<h2>2. Layout</h2>
+<pre><code>harness/
+  mock_backends.py       loopback HTTP server cloning 3 provider wire formats
+  conftest.py            fixtures (opencode_llm / muse_llm / gemini_llm), telemetry off
+  test_workflows.py      the 40 offline tests
+  run_tests.sh           runs pytest against the current venv
+live/
+  smoke_free.py          5-scenario live free-tier smoke (separate suite)
+  results/               recorded live-run JSON evidence (no keys)
+requirements-min.txt     74 pinned third-party packages (crewai itself not listed;
+                         installed editable from the upstream clone)
+scripts/bootstrap.sh     fetch upstream at pinned commit + build venv + run tests
+docs/REPORT.md           this report
+docs/index.html          styled GitHub Pages version of this report
+LICENSE                  MIT
+</code></pre>
+<p>Run the offline suite (40 tests):</p>
+<pre><code>./scripts/bootstrap.sh
+</code></pre>
+<p>or against an existing environment:</p>
+<pre><code>.venv/bin/python -m pytest -q harness/test_workflows.py -p no:cacheprovider
+</code></pre>
+<p>Run the separate live smoke (needs a free-tier key in the environment or
+<code>--key-file</code>; never commit keys):</p>
+<pre><code>GEMINI_API_KEY=... .venv/bin/python live/smoke_free.py \
+  --provider gemini --model gemini/gemini-3.5-flash-lite
+</code></pre>
+<p>Bootstrap details: upstream is fetched with a partial, sparse clone
+(<code>--filter=blob:none</code>, sparse path <code>lib</code>), so it does not download the
+~680 MB <code>docs/</code> tree of the upstream repo. Only the three workspace packages
+are installed from it, <code>--no-deps</code>:</p>
+<pre><code>pip install --no-deps -e &lt;src&gt;/lib/crewai-core -e &lt;src&gt;/lib/cli -e &lt;src&gt;/lib/crewai
+</code></pre>
+<h2>3. How the three provider clones work (and what they are NOT)</h2>
+<p>All three are <strong>local deterministic clones of API wire formats</strong>, not real
+provider endpoints:</p>
+<table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>Wire format cloned</th>
+<th>How crewAI reaches it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenCode clone (<code>opencode-clone</code>)</td>
+<td>OpenAI-compatible <code>POST /v1/chat/completions</code></td>
+<td><code>LLM(model=..., custom_openai=True, base_url=...)</code> → native OpenAI provider</td>
+</tr>
+<tr>
+<td>Gemini clone (<code>gemini-clone</code>)</td>
+<td>Google <code>POST /v1beta/models/&lt;m&gt;:generateContent</code></td>
+<td><code>LLM(model=..., provider=&quot;gemini&quot;, client_params={&quot;http_options&quot;: {&quot;base_url&quot;: ...}})</code> → native google-genai SDK</td>
+</tr>
+<tr>
+<td>Meta Muse clone (<code>muse-clone</code>)</td>
+<td>OpenAI-compatible <code>POST /v1/chat/completions</code></td>
+<td>same native OpenAI-compatible route with a distinct model id</td>
+</tr>
+</tbody>
+</table>
+<p>Caveats:</p>
+<ul>
+<li><strong>&quot;Meta Muse&quot;</strong> could not be verified as a public model/API (web search was
+unavailable during the run, HTTP 402). <code>muse-clone</code> is implemented as an
+OpenAI-compatible clone only. If Muse has a distinct API shape, that part
+must be redone against its real docs.</li>
+<li>Responses are deterministic (schema-generated JSON for structured-output
+tests, ReAct lines for Gemini prompt tools, tool calls for native paths).
+This exercises crewAI's real routing, parsing, retries, flows and agent
+loops, but does <strong>not</strong> measure live-model quality.</li>
+<li>Telemetry is disabled by the harness via <code>OTEL_SDK_DISABLED</code>,
+<code>CREWAI_DISABLE_TELEMETRY</code>, <code>CREWAI_DISABLE_TRACKING</code>, <code>CREWAI_TESTING</code>.</li>
+</ul>
+<h2>4. Minimal dependency set (Android / Z2Term / Alpine)</h2>
+<p>audit method: fresh venv containing only the packages the harness and core
+workflow paths need; installed crewai packages editable with <code>--no-deps</code>;
+then ran the full 40-test suite.</p>
+<p>Result: <code>requirements-min.txt</code> (74 pinned packages) + 3 editable crewai
+packages = 80 packages, <strong>205.8 MB</strong>. 40/40 tests pass. (The &quot;full&quot; install
+attempted first is 306.8 MB and still cannot install the heavy extras below.)</p>
+<p>Packages needed at import time that are easy to miss:
+<code>cryptography</code> (token manager), <code>portalocker</code>, <code>appdirs</code>, <code>numpy</code> (RAG core),
+<code>opentelemetry-api</code>, <code>opentelemetry-sdk</code>,
+<code>opentelemetry-exporter-otlp-proto-http</code> (telemetry is imported by
+<code>crewai_core.auth.oauth2</code> even when disabled).</p>
+<p>Deliberately excluded (and why):</p>
+<table>
+<thead>
+<tr>
+<th>Package(s)</th>
+<th>Feature lost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lancedb</code></td>
+<td>Unified memory storage. <strong>Also blocks Flow construction</strong>: a Flow auto-creates a LanceDB-backed <code>Memory</code> in <code>__init__</code> unless <code>_skip_auto_memory = True</code> or a memory object is supplied. No musllinux/aarch64 wheel; needs Rust build.</td>
+</tr>
+<tr>
+<td><code>qdrant-client</code></td>
+<td>Alternative vector-store memory backend</td>
+</tr>
+<tr>
+<td><code>cel-python</code> (+ <code>google-re2</code>)</td>
+<td>CEL expression conditions in Flows (<code>when=</code> style expressions). Not needed for decorator-based flows in the suite. <code>google-re2</code> has no musl wheel; in the earlier full venv a stdlib-<code>re</code> shim was used (not RE2, not for production).</td>
+</tr>
+<tr>
+<td><code>pdfplumber</code>, <code>pdfminer.six</code>, <code>pillow</code>, <code>pypdfium2</code></td>
+<td>PDF knowledge sources</td>
+</tr>
+<tr>
+<td><code>mcp</code></td>
+<td>MCP tool integration</td>
+</tr>
+<tr>
+<td><code>openpyxl</code></td>
+<td>Spreadsheet tools</td>
+</tr>
+<tr>
+<td><code>starlette</code>, <code>uvicorn</code>, <code>python-multipart</code>, <code>sse-starlette</code>, <code>httpx-sse</code>, <code>textual</code>, <code>typer</code>, …</td>
+<td>crewai CLI / TUI / HTTP-server extras</td>
+</tr>
+</tbody>
+</table>
+<p>Implications for lightweight deployment:</p>
+<ul>
+<li>crew + flow orchestration, tools, structured output, guardrails, async,
+routing, retries all work on the 206 MB set on this host.</li>
+<li>Flow memory, knowledge/RAG, MCP, spreadsheets, CEL conditions, CLI/TUI were
+not exercised under the minimal set.</li>
+<li>The Flow auto-memory import is the one code-level coupling worth patching
+(or working around with <code>_skip_auto_memory = True</code>) if flows are used
+without lancedb.</li>
+</ul>
+<h2>5. All 40 tests</h2>
+<h3>A. Core crews — OpenCode clone</h3>
+<ol>
+<li><code>test_01_crew_two_agents_sequential</code> — 2 agents, 2 tasks, ≥2 provider calls</li>
+<li><code>test_02_task_context_chaining</code> — task output propagated as context to next task prompt</li>
+<li><code>test_03_expected_output_passthrough</code> — expected_output reaches provider request</li>
+<li><code>test_04_crew_async_kickoff</code> — <code>kickoff_async()</code> works</li>
+<li><code>test_05_crew_step_and_task_callbacks</code> — task callback + agent step_callback</li>
+<li><code>test_06_agent_max_iter_bounds_tool_loop</code> — <code>max_iter=2</code> bounds tool loop</li>
+<li><code>test_07_crew_verbose_and_name</code> — named/verbose crew runs</li>
+<li><code>test_08_single_agent_task_description_reaches_model</code> — task marker present in wire payload</li>
+<li><code>test_09_agent_role_and_backstory_in_prompt</code> — role/backstory composed into prompt</li>
+<li><code>test_10_crew_returns_usage_metadata</code> — token usage reported</li>
+</ol>
+<h3>B. Tools + hierarchical — Gemini clone</h3>
+<ol start="11">
+<li><code>test_11_gemini_agent_tool_invocation</code> — ReAct action + observation round trip, tool executed</li>
+<li><code>test_12_gemini_tool_args_roundtrip</code> — schema-derived args reach the Python tool</li>
+<li><code>test_13_gemini_multiple_tools_selection</code> — <code>USE_TOOL</code> marker selects correct tool</li>
+<li><code>test_14_gemini_tool_exception_is_handled</code> — tool exception surfaces to agent, run completes</li>
+<li><code>test_15_gemini_hierarchical_process</code> — <code>Process.hierarchical</code> with <code>manager_agent</code></li>
+</ol>
+<h3>C. Structured output + guardrails — Meta Muse clone</h3>
+<ol start="16">
+<li><code>test_16_muse_output_pydantic</code> — <code>output_pydantic</code> populated</li>
+<li><code>test_17_muse_output_pydantic_nested</code> — nested model + list field</li>
+<li><code>test_18_muse_output_json_dict</code> — <code>output_json</code> → <code>result.json_dict</code></li>
+<li><code>test_19_muse_guardrail_pass</code> — guardrail passes output through</li>
+<li><code>test_20_muse_guardrail_retry_then_pass</code> — failing guardrail retried then succeeds</li>
+</ol>
+<h3>D. Flows (memory disabled: <code>_skip_auto_memory = True</code>)</h3>
+<ol start="21">
+<li><code>test_21_flow_start_then_listen</code></li>
+<li><code>test_22_flow_router_branch</code> — <code>@router</code> Literal branch</li>
+<li><code>test_23_flow_or_listener</code> — <code>or_()</code></li>
+<li><code>test_24_flow_and_listener</code> — <code>and_()</code></li>
+<li><code>test_25_flow_dict_state_shared</code> — dict state, auto <code>id</code></li>
+<li><code>test_26_flow_pydantic_state_with_llm</code> — <code>Flow[BaseModel]</code> state</li>
+<li><code>test_27_flow_async_kickoff</code> — async flow method + <code>kickoff_async()</code></li>
+<li><code>test_28_flow_calls_crew</code> — crew inside a flow step</li>
+<li><code>test_29_flow_multiple_starts_both_run</code></li>
+<li><code>test_30_flow_structured_state_roundtrip</code></li>
+</ol>
+<h3>E. Routing, robustness, integration</h3>
+<ol start="31">
+<li><code>test_31_llm_routing_custom_openai</code> — routes to native <code>OpenAICompletion</code></li>
+<li><code>test_32_llm_routing_gemini_native</code> — routes to native <code>GeminiCompletion</code></li>
+<li><code>test_33_llm_usage_tokens_counted</code> — token accounting</li>
+<li><code>test_34_llm_timeout_enforced</code> — per-request timeout raises</li>
+<li><code>test_35_llm_retries_on_500</code> — injected 500 retried once (2 calls, 1 error)</li>
+<li><code>test_36_llm_temperature_forwarded</code> — sampling params reach the wire</li>
+<li><code>test_37_concurrent_crews</code> — two crews in parallel threads</li>
+<li><code>test_38_agent_plain_call_no_tools</code> — no tools payload when agent has none</li>
+<li><code>test_39_crew_with_task_async_execution</code> — <code>async_execution=True</code> task across two providers</li>
+<li><code>test_40_end_to_end_flow_all_three_clones</code> — flow: Muse structured extraction → Gemini tool check → OpenCode summary; asserts all three clones were called</li>
+</ol>
+<h2>6. Findings about crewAI 1.15.52</h2>
+<ol>
+<li><strong>Gemini tool use is prompt-based ReAct, not native function calling</strong> in
+this version: the request carried no <code>tools</code> field; tool declarations were
+embedded in <code>systemInstruction</code> with <code>stopSequences: [&quot;\nObservation:&quot;]</code>.</li>
+<li><strong><code>step_callback</code> does not fire for a single-shot final answer</strong> — only
+after a tool/iteration step.</li>
+<li><strong>Hierarchical process rejects the manager in <code>agents</code></strong> — it must only be
+passed as <code>manager_agent</code>.</li>
+<li><strong>Flows construct a LanceDB-backed memory unconditionally on init</strong> unless
+the private <code>_skip_auto_memory</code> flag is set (or a memory object is
+supplied). This is the main blocker for a lancedb-less install.</li>
+<li><strong>Unknown model context window</strong> logs a warning and assumes 8,192 tokens
+for custom model ids — pass <code>context_window_size</code> explicitly.</li>
+<li>Many deprecation warnings (<code>function_calling_llm</code>, <code>allow_code_execution</code>,
+<code>multimodal</code>).</li>
+<li>Provider routing worked as documented for both the custom OpenAI-compatible
+route and the native Gemini route without LiteLLM.</li>
+<li><strong>Newer Gemini model ids route by pattern even when absent from hardcoded
+constants</strong>: <code>gemini-3.5-flash-lite</code> is not in <code>GEMINI_MODELS</code> but routed to
+<code>GeminiCompletion</code> and passed all 5 live smoke scenarios. On the API-key
+path with system instructions/tools, preflight token counting logs an
+approximate-count warning because crewAI only calls the native
+<code>count_tokens</code> endpoint when there is no unsupported context; actual API
+usage metadata still reports real token counts (940 total in the smoke).
+<code>gemini-2.5-flash-lite</code> returned HTTP 404 (&quot;no longer available to new
+users; use gemini-3.5-flash-lite&quot;).</li>
+</ol>
+<h2>7. Integration assessment for VektorFlow</h2>
+<p>Good structural fit (proven offline):</p>
+<ul>
+<li><strong>Flows</strong> (<code>@start</code> / <code>@listen</code> / <code>@router</code> / <code>or_</code> / <code>and_</code>) map onto
+VektorFlow's workflow orchestration and background jobs.</li>
+<li><strong>Crew + Task</strong> agent teams with per-backend LLM routing already verified.</li>
+<li><strong>Structured output</strong> (<code>output_pydantic</code> / <code>output_json</code>) suits Supabase
+records.</li>
+<li><strong>Config-driven providers</strong> — no code changes per backend, compatible with
+free/local OpenAI-compatible endpoints.</li>
+<li>MIT license; no paid dependency in the minimal set.</li>
+</ul>
+<p>Not yet proven / follow-up:</p>
+<ul>
+<li>Flow memory, RAG/knowledge, persistence, MCP tools, CEL conditions,
+<code>crewai-tools</code>, CLI/TUI — blocked or untested under the minimal set.</li>
+<li>Broader live-provider evaluation: only the 5-scenario Gemini smoke has run
+so far; no Gemini vs OpenCode/Mewsa quality/cost matrix, no long-running
+rate-limit/quota measurement.</li>
+<li>&quot;Meta Muse&quot; API shape unverified.</li>
+<li>Pin <code>crewai==1.15.52</code> and install only needed extras in VektorFlow; set
+telemetry opt-out env vars.</li>
+<li>Consider a tiny patch (or documented flag) to skip auto-memory when
+<code>lancedb</code> is absent.</li>
+</ul>
+<h2>8. Live free-tier smoke (2026-12-20)</h2>
+<p>A separate 5-scenario live smoke was run through the native Gemini provider
+using a user-supplied Google AI Studio key (<code>GEMINI_API_KEY</code>, not stored in
+the repo; passed locally via <code>--key-file</code>).</p>
+<ul>
+<li>Model: <code>gemini/gemini-3.5-flash-lite</code> (resolved to <code>gemini-3.5-flash-lite</code>)</li>
+<li>Result: <strong>5 / 5 passed</strong>, 0 retries, 7 LLM requests, 940 tokens
+(885 prompt + 55 completion), 5.02 s total</li>
+<li>Evidence: <code>live/results/live-smoke-gemini-20261220T121511Z.json</code></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+<th>Time</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1_raw_llm_call</td>
+<td>PASS</td>
+<td>0.76 s</td>
+<td><code>reply='PONG'</code></td>
+</tr>
+<tr>
+<td>2_single_agent_task</td>
+<td>PASS</td>
+<td>0.78 s</td>
+<td><code>raw='42'</code></td>
+</tr>
+<tr>
+<td>3_tool_call</td>
+<td>PASS</td>
+<td>1.33 s</td>
+<td><code>tool_invoked=['17+25']</code>, <code>raw='42'</code></td>
+</tr>
+<tr>
+<td>4_structured_output</td>
+<td>PASS</td>
+<td>0.92 s</td>
+<td><code>{'city': 'Paris', 'temp_c': 21}</code></td>
+</tr>
+<tr>
+<td>5_two_agent_crew</td>
+<td>PASS</td>
+<td>1.23 s</td>
+<td><code>t1='Paris'</code>, final one-sentence answer</td>
+</tr>
+</tbody>
+</table>
+<p>Caveats:</p>
+<ul>
+<li>This proves these 5 workflows work against a real Gemini endpoint through
+crewAI's <code>GeminiCompletion</code> path; it does not add to the 40/40 mock count.</li>
+<li>The Gemini API responses expose token usage but not billing/cost. Zero cost
+is not independently verifiable from the response; the key was supplied as
+a free-tier AI Studio key and the script has no paid fallback. Confirm the
+Google project has no billing enabled if a hard zero-cost guarantee is
+needed.</li>
+<li>The script rejects OpenRouter model ids not ending in <code>:free</code>; it was not
+run against OpenRouter in this batch.</li>
+<li>Preflight token-count warnings on the API-key path with system
+instructions/tools are expected (approximate estimate); actual token usage
+is tracked from API usage metadata.</li>
+</ul>
+<h2>9. Repository publishing</h2>
+<ul>
+<li><strong>License</strong>: MIT (<code>LICENSE</code>, copyright 2026 Wallace Joseph Thomas III /
+VektorFlow AI Systems). GitHub reports MIT after push.</li>
+<li><strong>CI</strong>: GitHub Actions workflow <code>.github/workflows/ci.yml</code> is prepared to
+run <code>scripts/bootstrap.sh</code> (pinned sparse crewAI fetch + minimal dependency
+install + 40 offline tests) on push, pull request and manual dispatch, for
+Python 3.12 and 3.13. Why not 3.10/3.11: <code>numpy==2.5.5</code> requires Python
+<blockquote>
+<p>= 3.12; crewAI itself requires &gt;= 3.10,&lt;3.14. Pushing this workflow file is
+blocked until the GitHub token has the <code>Workflows: Read and write</code>
+permission; the 40 tests themselves pass locally.</p>
+</blockquote>
+</li>
+<li><strong>Pages</strong>: <code>docs/index.html</code> is the styled report page served from the
+repository's <code>/docs</code> path; the Markdown source remains <code>docs/REPORT.md</code>.</li>
+<li><strong>Keys</strong>: no API keys or tokens are stored in the repository. The live
+script reads keys from environment variables or a local <code>--key-file</code>.</li>
+</ul>
+
+</main>
+<footer>
+  Published with GitHub Pages from <code>docs/index.html</code>. Offline mock results (40/40) and live smoke results (5/5) are reported separately and never combined.
+</footer>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{
+  "kind": "live-free-tier-smoke",
+  "verification": "live-verified",
+  "note": "Live smoke is separate from the 40-test offline mock suite; do not add these counts to the mock 40/40.",
+  "generated_at": "2026-12-20T12:15:11+00:00",
+  "provider": "gemini",
+  "model": "gemini/gemini-3.5-flash-lite",
+  "api_key_source": "user-supplied free-tier key (value not recorded)",
+  "cost_usd": null,
+  "billing_note": "Provider API does not report billing/cost in these responses; no paid fallback or alternate model was used.",
+  "scenarios_passed": 5,
+  "scenarios_total": 5,
+  "total_latency_s": 5.02,
+  "token_usage": {
+    "total_tokens": 940,
+    "prompt_tokens": 885,
+    "cached_prompt_tokens": 0,
+    "completion_tokens": 55,
+    "reasoning_tokens": 0,
+    "cache_creation_tokens": 0,
+    "successful_requests": 7
+  },
+  "results": [
+    {
+      "scenario": "1_raw_llm_call",
+      "passed": true,
+      "detail": "reply='PONG'",
+      "latency_s": 0.76,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "2_single_agent_task",
+      "passed": true,
+      "detail": "raw='42'",
+      "latency_s": 0.78,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "3_tool_call",
+      "passed": true,
+      "detail": "tool_invoked=['17+25'] raw='42'",
+      "latency_s": 1.33,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "4_structured_output",
+      "passed": true,
+      "detail": "pydantic={'city': 'Paris', 'temp_c': 21}",
+      "latency_s": 0.92,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    },
+    {
+      "scenario": "5_two_agent_crew",
+      "passed": true,
+      "detail": "t1='Paris' final='The capital of France is Paris.'",
+      "latency_s": 1.23,
+      "attempts": 1,
+      "retry_wait_s": 0.0
+    }
+  ]
+}
